@@ -967,7 +967,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   const CLAVE_PARTIDA = 'juego2048.partida', CLAVE_RECORD = 'juego2048.record', CLAVE_AJUSTES = 'juego2048.ajustes';
   const CLAVE_RETO = 'juego2048.reto', CLAVE_MARCAS = 'juego2048.marcas'; // la partida del reto y la mejor marca de cada día
   const CLAVE_IDA = 'juego2048.ida'; // cuándo se dejó de ver la página por última vez
-  const CLAVE_TABLA = 'juego2048.mejores', PUESTOS = 10, LETRAS = 20; // las mejores partidas libres
+  const CLAVE_TABLA = 'juego2048.mejores', PUESTOS = 5, GUARDADAS = 10, LETRAS = 20; // las mejores partidas libres: cuántas se ven y cuántas se guardan
   const CLAVE_COMUN = 'juego2048.comun', CLAVE_TODOS = 'juego2048.todos'; // lo que se manda a la tabla común y la última que se vio
   const DIRECCIONES = ['izquierda', 'derecha', 'arriba', 'abajo'];
   const CONSEJOS = [
@@ -1024,7 +1024,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   const comoMarca = (p) => ({ puntos: p.puntos, mayor: Reglas.mayor(p.t), jugadas: p.jugadas });
 
   /* Mejores partidas libres, de mayor a menor: { puntos, mayor, jugadas, nombre, fecha }. */
-  const ordenar = (lista) => lista.sort((a, b) => b.puntos - a.puntos).slice(0, PUESTOS);
+  const ordenar = (lista) => lista.sort((a, b) => b.puntos - a.puntos).slice(0, GUARDADAS);
   const cuenta = (n, tope = Infinity) => (Number.isSafeInteger(n) && n > 0 && n <= tope ? n : 0);
   function leerTabla() {
     let l = null;
@@ -1540,7 +1540,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     if (p && p.limpia && p.puntos) l.push({ ...comoMarca(p), nombre: ajustes.nombre, fecha: hoy(), ahora: true });
     const t = deOtroAparato(null);
     if (t) l.push({ puntos: t.p, mayor: t.m, jugadas: t.q, nombre: t.n, fecha: '', otro: true });
-    return ordenar(l);
+    return ordenar(l).slice(0, PUESTOS);
   }
   function retosALaVista() {
     const p = partida.reto ? partida : guardadaDe(CLAVE_RETO), marcas = leerMarcas();
@@ -1572,7 +1572,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       poner(li, 'em', numero.format(m.puntos));
       lista.append(li);
     });
-    const nota = comunes ? notaComun(sitio, marcas.length > 0) : marcas.length ? '' : retos ? 'Aquí saldrá tu mejor intento de cada día.' : 'Aquí saldrán tus diez mejores partidas.';
+    const nota = comunes ? notaComun(sitio, marcas.length > 0) : marcas.length ? '' : retos ? 'Aquí saldrá tu mejor intento de cada día.' : 'Aquí saldrán tus cinco mejores partidas.';
     $('sin-marcas').textContent = nota;
     $('sin-marcas').hidden = !nota;
     $('caja-nombre').hidden = retos;
@@ -1727,7 +1727,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     if (hay) return '';
     return estado[sitio] === 'bien' ? 'Todavía no hay nadie. ¡Estrénala!' : 'Cargando…';
   }
-  // Los diez primeros y, si quien juega está más abajo, también su puesto.
+  // Los cinco primeros y, si quien juega está más abajo, también su puesto.
   function comunALaVista(sitio) {
     const l = [...(todos[sitio] ?? [])], yo = misLetras() || comun.yo;
     if (comun.si && ajustes.nombre) {
@@ -1795,7 +1795,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   const faltaNombre = () => comun.si && !ajustes.nombre;
   let preguntado = false;
   async function quienEres() {
-    const d = $('d-quien'), l = Nube.resume(todos.partidas ?? []).filter((f) => f.j.length === 16 && limpiarNombre(f.n) === f.n).slice(0, PUESTOS);
+    const d = $('d-quien'), l = Nube.resume(todos.partidas ?? []).filter((f) => f.j.length === 16 && limpiarNombre(f.n) === f.n).slice(0, 10);
     if (preguntado || !faltaNombre() || !l.length || d.open) return;
     preguntado = true;
     pararAuto();
