@@ -707,7 +707,7 @@ const Nube = (() => {
     },
     // true: guardada; false: el servidor no la admite. Sin red o con el servidor caído lanza un error, y se prueba otro rato.
     async manda(sitio, { n, p, m, q, j }) {
-      const r = await pide(sitio + '.json', { method: 'POST', body: JSON.stringify({ n, p, m, q, j, t: { '.sv': 'timestamp' } }) });
+      const r = await pide(sitio + '.json', { method: 'POST', keepalive: true, body: JSON.stringify({ n, p, m, q, j, t: { '.sv': 'timestamp' } }) });
       if (r.bien) return true;
       if ([400, 401, 403].includes(r.estado)) return false;
       throw new Error('manda ' + r.estado);
@@ -1042,6 +1042,15 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     memoria.guardar(CLAVE_MARCAS, JSON.stringify(Object.fromEntries(Object.entries(marcas).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 30))));
   }
 
+  /* Lo que salió en la tabla común se consiguió sin ayuda. Si la partida deja de contar (o se guardó mal antes), esa marca
+     se queda también aquí: el récord del juego nunca puede ser menor que el de la tabla. */
+  function cuadrarConTabla() {
+    const f = comun.si && comun.filas[miFila(partida.reto)];
+    if (!f || f.p <= recordALaVista()) return;
+    cerrarRecord({ reto: partida.reto, limpia: true, puntos: f.p, jugadas: f.q, t: [f.m] });
+    recordCerrado = leerRecord();
+  }
+
   /* ---------- Dibujo ---------- */
   let partida;
   let enCasilla = new Array(16).fill(null); // elemento de la ficha asentada en cada casilla
@@ -1254,6 +1263,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     if (!p.jugadas) Sonidos.tocar('nueva');
     partida = p;
     recordCerrado = leerRecord();
+    cuadrarConTabla();
     ajustes.enReto = !!p.reto;
     guardarAjustes();
     $('juego').classList.toggle('reto', !!p.reto);
@@ -1337,6 +1347,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   function ensuciar() {
     if (!partida.limpia) return;
     partida.limpia = false;
+    cuadrarConTabla();
     guardar();
     pintarDatos();
   }
@@ -1345,6 +1356,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     if (!partida.previa || hayVentana()) return;
     pararAuto();
     if (!(await permisoAyuda('deshaces', 'Deshacer')) || !Reglas.deshacer(partida)) return;
+    cuadrarConTabla();
     Sonidos.cortar();
     Sonidos.tocar('deshacer');
     quitarFin(); quitarPista();
@@ -1557,6 +1569,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   function sitioDe(reto) { return reto ? 'retos/' + reto : 'partidas'; }
   const letras = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   const comoClave = (nombre) => nombre.toLocaleLowerCase('es');
+  const miFila = (reto) => `${sitioDe(reto)} ${comun.quien[comoClave(ajustes.nombre)]}`;
   const sePuede = (m) => m && m.puntos && m.mayor > 1 && m.jugadas > 0;
   const estreno = () => !Object.keys(comun.quien).length; // todavía no ha salido nadie de este aparato
 
@@ -1576,6 +1589,14 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     if (!comun.si || !p.limpia) return;
     apuntar(sitioDe(p.reto), comoMarca(p));
     enviar();
+  }
+
+  /* La partida a medias también cuenta: el recuadro del récord ya la enseña. Se manda al dejar la página, y solo si mejora
+     en un 10 %, para no llenar la tabla de filas de la misma persona. */
+  function mandarAMedias() {
+    if (!document.hidden || !comun.si || !partida.limpia) return;
+    const f = comun.filas[miFila(partida.reto)];
+    if (!f || partida.puntos >= f.p * 1.1) mandar(partida);
   }
 
   let enviando = false;
@@ -1656,7 +1677,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     const sitios = ['partidas', sitioDe(hoy())].map((s) => [s, loDeAntes(s)]);
     if (estreno()) memoria.guardar(CLAVE_TABLA, JSON.stringify(leerTabla().map((m) => ({ ...m, nombre: m.nombre || ajustes.nombre }))));
     for (const [s, m] of sitios) apuntar(s, m);
-    if (partida.terminada && partida.limpia) apuntar(sitioDe(partida.reto), comoMarca(partida));
+    if (partida.limpia) apuntar(sitioDe(partida.reto), comoMarca(partida));
     guardarComun();
     enviar();
   }
@@ -1731,6 +1752,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   $('nombre').oninput = () => { ajustes.nombre = limpiarNombre($('nombre').value); guardarAjustes(); pintarMarcas(); };
   $('nombre').onkeydown = (e) => { if (e.key === 'Enter') $('nombre').blur(); }; // cierra el teclado del móvil
   document.addEventListener('visibilitychange', mirarElDia);
+  document.addEventListener('visibilitychange', mandarAMedias);
   addEventListener('focus', mirarElDia);
   $('deshacer').onclick = deshacer;
   $('pista').onclick = pedirPista;
