@@ -132,12 +132,17 @@ dialog .fila button{flex:1 1 auto}
 
 /* ---- Marcadores ---- */
 #d-marcas{padding:18px 16px}
-.pestanas{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--cielo);border-radius:12px;padding:3px}
-.pestanas button{background:none;min-height:40px}
+.pestanas{display:grid;grid-template-columns:repeat(4,auto);gap:3px;background:var(--cielo);border-radius:12px;padding:3px}
+.pestanas button{background:none;min-height:40px;padding:6px 4px;font-size:14px}
 .pestanas button[aria-pressed=true]{background:#fff}
 .nombre{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px;white-space:nowrap}
 .nombre input{flex:1;min-width:0;min-height:42px;border:2px solid #8fb2da;border-radius:10px;padding:4px 10px;background:#fff;color:inherit;font:400 16px Texto,system-ui,sans-serif}
 .nombre input:focus-visible{outline:3px solid #e8590c;outline-offset:1px}
+.comun{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--menta);cursor:pointer}
+.comun input{width:24px;height:24px;margin:0;accent-color:#1c6b3a}
+.comun input:focus-visible{outline:3px solid #e8590c;outline-offset:1px}
+.comun strong{display:block;font:700 15px/1.25 Titulo,sans-serif}
+.comun small{display:block;font-size:13px;line-height:1.3;color:#1d3a2a}
 #lista-marcas{list-style:none;padding:0;margin-top:12px;display:grid;gap:4px}
 #lista-marcas li{display:grid;grid-template-columns:18px minmax(0,1fr) 40px 66px;gap:7px;align-items:center;min-height:46px;padding:3px 8px;border-radius:10px;background:#f3f9ff}
 #lista-marcas li.ahora{background:var(--limon)}
@@ -146,9 +151,13 @@ dialog .fila button{flex:1 1 auto}
 #lista-marcas small{display:block;font-size:12.5px;line-height:1.25;color:#33486d}
 #lista-marcas i{height:34px;border-radius:6px;display:grid;place-items:center;font:700 14px/1 Cifras,sans-serif}
 #lista-marcas em{font:700 20px/1 Cifras,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+#lista-marcas.comunes li{grid-template-columns:22px minmax(0,1fr) 40px 66px}
+#lista-marcas li.aparte{margin-top:8px}
 #lista-marcas.retos li{grid-template-columns:minmax(0,1fr) 40px 66px}
-@media (max-width:430px){#lista-marcas .mas{display:none}}
+@media (max-width:430px){#lista-marcas .mas{display:none}.pestanas{grid-template-columns:1fr 1fr}}
 #sin-marcas{margin-top:14px}
+/* El botón de volver, siempre a mano aunque la lista sea larga. */
+@media (min-height:500px){#d-marcas .fila{position:sticky;bottom:-18px;margin:8px -16px -18px;padding:10px 16px 18px;background:#fff}}
 
 /* ---- Ordenador y pantallas anchas ---- */
 @media (min-width:820px) and (min-height:600px),(orientation:landscape) and (max-height:599px){
@@ -241,11 +250,17 @@ dialog .fila button{flex:1 1 auto}
 </dialog>
 <dialog id="d-marcas" aria-labelledby="t-marcas">
   <h2 id="t-marcas">Marcadores</h2>
-  <div class="pestanas" role="group" aria-label="Qué marcadores ver"><button type="button" id="ver-libres">Partidas</button><button type="button" id="ver-retos">Retos</button></div>
+  <div class="pestanas" id="pestanas" role="group" aria-label="Qué marcadores ver"><button type="button" id="ver-todos">Todos</button><button type="button" id="ver-reto">Reto de hoy</button><button type="button" id="ver-libres">Mis partidas</button><button type="button" id="ver-retos">Mis retos</button></div>
   <label class="nombre" id="caja-nombre">Tu nombre <input id="nombre" type="text" maxlength="20" autocomplete="nickname" autocapitalize="words" enterkeyhint="done" spellcheck="false"></label>
+  <label class="comun" id="caja-comun"><input id="comun" type="checkbox"><span><strong>Salir en la tabla de todos</strong><small id="nota-comun"></small></span></label>
   <ol id="lista-marcas"></ol>
   <p id="sin-marcas"></p>
   <div class="fila"><button type="button" id="cerrar-marcas" class="principal">Volver al juego</button></div>
+</dialog>
+<dialog id="d-cambio" aria-labelledby="t-cambio">
+  <h2 id="t-cambio">¿Eres la misma persona?</h2>
+  <p id="p-cambio"></p>
+  <form method="dialog" class="fila"><button value="si" class="principal">Sí, he corregido el nombre</button><button value="no" class="segundo">No, juega otra persona</button></form>
 </dialog>
 <dialog id="d-consejos" aria-labelledby="t-consejos">
   <h2 id="t-consejos">Consejos</h2>
@@ -645,6 +660,61 @@ const Sonidos = (() => {
   return { tocar, despertar, cortar, silenciar, NOTAS };
 })();
 </script>
+<script>
+/* Tabla común: los nombres y los puntos que ve todo el mundo. Usa la misma base de Firebase que Macedonia (plan sin coste
+   y sin tarjeta), en un cajón aparte. Solo se conecta al abrir esas tablas o si quien juega ha pedido salir en ellas.
+   La dirección no es una clave: lo que protege la tabla son las reglas del servidor (servidor/LEEME.md). */
+const Nube = (() => {
+  'use strict';
+  const SITIO = 'https://macedonia-81bdb-default-rtdb.europe-west1.firebasedatabase.app';
+  const CAJON = '/juego2048/', TOPE = 100, ESPERA = 8000; // las reglas no dejan pedir más de 100 filas
+  const entero = (n, a, b) => Number.isInteger(n) && n >= a && n <= b;
+
+  async function pide(ruta, op = {}) {
+    const corta = new AbortController(), reloj = setTimeout(() => corta.abort(), ESPERA);
+    try {
+      const r = await fetch(SITIO + CAJON + ruta, { ...op, signal: corta.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      return { estado: r.status, bien: r.ok, datos: r.ok ? await r.json() : null };
+    } finally { clearTimeout(reloj); }
+  }
+
+  /* Fila: n nombre, p puntos, m exponente de la ficha mayor, q jugadas, t hora del servidor y j, 16 letras al azar:
+     10 del aparato y 6 de la persona. No se manda nada más. */
+  const limpia = (l) => (Array.isArray(l) ? l : [])
+    .filter((f) => f && typeof f.n === 'string' && f.n.trim() && entero(f.p, 4, 3932156) && entero(f.m, 2, 17) && entero(f.q, 1, 131070) && typeof f.j === 'string')
+    .map((f) => ({ n: f.n.trim().slice(0, 20), p: f.p, m: f.m, q: f.q, j: f.j, t: Number(f.t) || 0 }));
+
+  // Las filas solo se añaden. De cada persona queda una: su mejor partida, con el último nombre que puso.
+  function resume(l) {
+    const personas = new Map();
+    for (const f of l) {
+      const x = personas.get(f.j);
+      if (!x) personas.set(f.j, { mejor: f, n: f.n, t: f.t });
+      else {
+        if (f.p > x.mejor.p) x.mejor = f;
+        if (f.t >= x.t) { x.n = f.n; x.t = f.t; }
+      }
+    }
+    return [...personas.values()].map((x) => ({ ...x.mejor, n: x.n })).sort((a, b) => b.p - a.p || a.t - b.t);
+  }
+
+  return {
+    TOPE, limpia, resume,
+    async lee(sitio) {
+      const r = await pide(`${sitio}.json?orderBy=%22p%22&limitToLast=${TOPE}`);
+      if (!r.bien) throw new Error('lee ' + r.estado);
+      return limpia(Object.values(r.datos || {}));
+    },
+    // true: guardada; false: el servidor no la admite. Sin red o con el servidor caído lanza un error, y se prueba otro rato.
+    async manda(sitio, { n, p, m, q, j }) {
+      const r = await pide(sitio + '.json', { method: 'POST', body: JSON.stringify({ n, p, m, q, j, t: { '.sv': 'timestamp' } }) });
+      if (r.bien) return true;
+      if ([400, 401, 403].includes(r.estado)) return false;
+      throw new Error('manda ' + r.estado);
+    },
+  };
+})();
+</script>
 <!-- La IA va en un Web Worker que se crea con este texto. -->
 <script type="text/plain" id="codigo-ia">
 /* IA del 2048: expectimax. En los turnos del jugador se toma el máximo; en los del azar, la media
@@ -878,6 +948,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   const CLAVE_PARTIDA = 'juego2048.partida', CLAVE_RECORD = 'juego2048.record', CLAVE_AJUSTES = 'juego2048.ajustes';
   const CLAVE_RETO = 'juego2048.reto', CLAVE_MARCAS = 'juego2048.marcas'; // la partida del reto y la mejor marca de cada día
   const CLAVE_TABLA = 'juego2048.mejores', PUESTOS = 10, LETRAS = 20; // las mejores partidas libres
+  const CLAVE_COMUN = 'juego2048.comun', CLAVE_TODOS = 'juego2048.todos'; // lo que se manda a la tabla común y la última que se vio
   const DIRECCIONES = ['izquierda', 'derecha', 'arriba', 'abajo'];
   const CONSEJOS = [
     'Elige una esquina y deja allí la ficha mayor.',
@@ -902,7 +973,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   };
   // enReto: si lo último que se jugó fue el reto; retoVisto: ya se ha explicado; sigueViejo: día en que se eligió acabar un reto anterior
   let ajustes = { velocidad: 1, consejos: 0, enReto: false, retoVisto: false, sigueViejo: '', mudo: false, nombre: '' };
-  const limpiarNombre = (t) => (typeof t === 'string' ? t : '').replace(/\s+/g, ' ').trim().slice(0, LETRAS);
+  const limpiarNombre = (t) => (typeof t === 'string' ? t : '').replace(/\s+/g, ' ').trim().slice(0, LETRAS).replace(/[\uD800-\uDBFF]$/, '').trim(); // sin dejar un emoji partido por la mitad
   try {
     const a = JSON.parse(memoria.leer(CLAVE_AJUSTES)) || {};
     if (VELOCIDADES[a.velocidad]) ajustes.velocidad = a.velocidad;
@@ -948,24 +1019,26 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   /* El récord guardado es el de las partidas ya cerradas. Mientras la partida de ahora esté limpia se enseña
      el mayor de los dos; si se usa ayuda, vuelve solo al que había. En el reto, lo mismo con la marca del día. */
   let recordCerrado = 0;
-  function leerRecord() {
-    if (partida.reto) return marcaDe(partida.reto)?.puntos ?? 0;
+  function leerRecord(p = partida) {
+    if (p.reto) return marcaDe(p.reto)?.puntos ?? 0;
     const n = Number(memoria.leer(CLAVE_RECORD));
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   }
   const batida = () => partida.limpia && recordCerrado > 0 && partida.puntos > recordCerrado; // esta partida ha superado una marca anterior
   const recordALaVista = () => Math.max(recordCerrado, partida.limpia ? partida.puntos : 0);
-  function cerrarRecord() {
-    recordCerrado = Math.max(recordCerrado, leerRecord());
-    const mejora = partida.limpia && partida.puntos > recordCerrado;
-    if (mejora) recordCerrado = partida.puntos;
-    if (!partida.reto) {
-      if (partida.limpia && partida.puntos) memoria.guardar(CLAVE_TABLA, JSON.stringify(ordenar([...leerTabla(), { ...comoMarca(partida), nombre: ajustes.nombre, fecha: hoy() }])));
-      if (recordCerrado) memoria.guardar(CLAVE_RECORD, String(recordCerrado));
+  function cerrarRecord(p = partida) {
+    let record = p === partida ? Math.max(recordCerrado, leerRecord()) : leerRecord(p);
+    const mejora = p.limpia && p.puntos > record;
+    if (mejora) record = p.puntos;
+    if (p === partida) recordCerrado = record;
+    mandar(p);
+    if (!p.reto) {
+      if (p.limpia && p.puntos) memoria.guardar(CLAVE_TABLA, JSON.stringify(ordenar([...leerTabla(), { ...comoMarca(p), nombre: ajustes.nombre, fecha: hoy() }])));
+      if (record) memoria.guardar(CLAVE_RECORD, String(record));
       return;
     }
     if (!mejora) return;
-    const marcas = { ...leerMarcas(), [partida.reto]: comoMarca(partida) };
+    const marcas = { ...leerMarcas(), [p.reto]: comoMarca(p) };
     memoria.guardar(CLAVE_MARCAS, JSON.stringify(Object.fromEntries(Object.entries(marcas).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 30))));
   }
 
@@ -1127,7 +1200,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     const tuMejor = marca ? '' : partida.reto && recordCerrado ? `\nTu mejor intento: ${numero.format(recordCerrado)}` : puesto ? `\nTu ${puesto}.ª mejor partida` : '';
     panelFin(!marca ? 'No quedan jugadas' : partida.reto ? '¡Tu mejor intento!' : '¡Récord nuevo!', `${numero.format(partida.puntos)} puntos · ficha mayor ${mayor}${tuMejor}`, [
       [rotuloOtra(), 'principal', nueva],
-      partida.reto ? ['Compartir', 'segundo', compartir] : ['Marcadores', 'segundo', () => abrirMarcas(false)],
+      partida.reto ? ['Compartir', 'segundo', compartir] : ['Marcadores', 'segundo', abrirMarcas],
     ]);
   }
   const rotuloOtra = () => (!partida.reto ? 'Otra partida' : partida.reto === hoy() ? 'Repetir el reto' : 'Reto de hoy');
@@ -1161,7 +1234,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     if (r.derrota) Sonidos.tocar(marcaNueva() ? 'victoria' : 'fin');
     else if (r.victoria) Sonidos.tocar('victoria');
     else if (batida() && !yaBatida) { Sonidos.tocar('marca'); avisar(partida.reto ? '¡Has superado tu mejor intento!' : '¡Has batido tu récord!', 3000); }
-    if (r.derrota) { pararAuto(); avisar(); mostrarDerrota(); }
+    if (r.derrota) { pararAuto(); avisar(); mostrarDerrota(); mandar(partida); }
     else if (r.victoria && auto) { avisar('¡2048! Auto sigue jugando', 3500); fiesta(); }
     else if (r.victoria) { avisar(); mostrarVictoria(); }
     else if (!relojAviso) avisar(); // un aviso con tiempo se deja acabar
@@ -1234,7 +1307,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     const dia = hoy();
     let p = partida.reto ? partida : guardadaDe(CLAVE_RETO);
     if (p && p.reto !== dia) { // es de otro día: se cambia por el de hoy, salvo que se quiera acabar
-      if (!aMedias(p) || (await preguntarNueva(p))) p = null;
+      if (!aMedias(p) || (await preguntarNueva(p))) { cerrarRecord(p); p = null; }
       else { ajustes.sigueViejo = dia; guardarAjustes(); }
     }
     abrir(p || Reglas.nuevaPartida(Math.random, dia));
@@ -1417,37 +1490,184 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       .map((fecha) => ({ ...marcas[fecha], fecha, ahora: fecha === hoy() })).filter((m) => cuenta(m.puntos) && cuenta(m.mayor, Reglas.EXP_MAXIMO));
   }
   const enCifras = (f) => f.split('-').reverse().join('/');
-  function pintarMarcas(retos) {
-    const lista = $('lista-marcas'), marcas = retos ? retosALaVista() : mejoresALaVista();
+  let pestana = 'todos'; // todos y reto son de todo el mundo; libres y retos, de este aparato
+  function pintarMarcas(ver = pestana) {
+    pestana = ver;
+    const comunes = ver === 'todos' || ver === 'reto', retos = ver === 'retos', sitio = sitioDe(ver === 'reto' && hoy());
+    const lista = $('lista-marcas'), marcas = comunes ? comunALaVista(sitio) : retos ? retosALaVista() : mejoresALaVista();
     const poner = (li, etiqueta, texto, clase = '') => { const e = document.createElement(etiqueta); e.textContent = texto; e.className = clase; li.append(e); return e; };
     lista.textContent = '';
-    lista.className = retos ? 'retos' : '';
+    lista.className = retos ? 'retos' : comunes ? 'comunes' : '';
     marcas.forEach((m, i) => {
       const li = document.createElement('li');
-      li.className = m.ahora ? 'ahora' : '';
-      if (!retos) poner(li, 'b', i + 1);
+      li.className = (m.ahora || m.mia ? 'ahora' : '') + (m.puesto > PUESTOS || m.puesto === '…' ? ' aparte' : '');
+      if (!retos) poner(li, 'b', m.puesto ?? i + 1);
       const quien = poner(li, 'span', '');
       poner(quien, 'strong', retos ? enLetra(m.fecha) : m.nombre || 'Sin nombre');
-      const cuando = retos ? '' : m.ahora ? 'esta partida' : m.fecha && enCifras(m.fecha), jugadas = m.jugadas ? numero.format(m.jugadas) + ' jugadas' : '';
+      const cuando = retos ? '' : m.ahora ? 'esta partida' : m.mia ? 'tu mejor partida' : m.fecha && enCifras(m.fecha), jugadas = m.jugadas ? numero.format(m.jugadas) + ' jugadas' : '';
       const pie = poner(quien, 'small', cuando || jugadas);
       if (cuando && jugadas) poner(pie, 'span', ' · ' + jugadas, 'mas'); // en el móvil no cabe
       poner(li, 'i', m.mayor ? Reglas.valor(m.mayor) : '', m.mayor ? 'az' + m.mayor : '');
       poner(li, 'em', numero.format(m.puntos));
       lista.append(li);
     });
-    $('sin-marcas').textContent = marcas.length ? '' : retos ? 'Aquí saldrá tu mejor intento de cada día.' : 'Aquí saldrán tus diez mejores partidas.';
-    $('sin-marcas').hidden = marcas.length > 0;
+    const nota = comunes ? notaComun(sitio, marcas.length > 0) : marcas.length ? '' : retos ? 'Aquí saldrá tu mejor intento de cada día.' : 'Aquí saldrán tus diez mejores partidas.';
+    $('sin-marcas').textContent = nota;
+    $('sin-marcas').hidden = !nota;
     $('caja-nombre').hidden = retos;
-    $('ver-libres').setAttribute('aria-pressed', !retos);
-    $('ver-retos').setAttribute('aria-pressed', retos);
+    $('caja-comun').hidden = !comunes;
+    $('comun').checked = comun.si;
+    $('nota-comun').textContent = !comun.si ? (seFue ? 'No se enviará nada más. Lo que ya está en la tabla se queda.' : 'Los demás verán tu nombre y tus puntos. Vale un apodo.')
+      : ajustes.nombre ? 'Sales con tu mejor partida sin ayuda.' : 'Escribe tu nombre para salir.';
+    for (const b of $('pestanas').children) b.setAttribute('aria-pressed', b.id === 'ver-' + ver);
   }
-  function abrirMarcas(retos) {
+  function verPestana(ver) {
+    pintarMarcas(ver);
+    if (ver === 'todos' || ver === 'reto') traer(sitioDe(ver === 'reto' && hoy()));
+  }
+  function abrirMarcas() {
     if (hayVentana()) return;
     pararAuto();
-    $('nombre').value = ajustes.nombre;
-    pintarMarcas(retos);
+    $('nombre').value = nombreAlAbrir = ajustes.nombre;
+    seFue = false;
+    verPestana(partida.reto ? 'reto' : 'todos');
     $('d-marcas').showModal();
     $('d-marcas').scrollTop = 0;
+  }
+
+  /* ---------- Tabla común ---------- */
+  /* Nadie sale en ella sin pedirlo. comun: si, se ha pedido salir; yo, letras al azar de este aparato; quien, las de cada
+     persona que juega en él; filas, lo mejor de cada una en cada sitio («partidas» o «retos/fecha») y si ya se ha enviado. */
+  const comun = { si: false, yo: '', quien: Object.create(null), filas: Object.create(null) };
+  const todos = Object.create(null); // por sitio: las filas de la última vez que se vio
+  const estado = Object.create(null); // por sitio: 'trayendo', 'bien' o 'mal'
+  let seFue = false, nombreAlAbrir = '';
+  const esObjeto = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  try {
+    const c = JSON.parse(memoria.leer(CLAVE_COMUN));
+    if (/^[a-z0-9]{10}$/.test(c.yo)) {
+      comun.yo = c.yo; comun.si = c.si === true;
+      for (const [k, v] of Object.entries(esObjeto(c.quien) ? c.quien : {})) if (/^[a-z0-9]{6}$/.test(v)) comun.quien[k] = v;
+      for (const [k, f] of Object.entries(esObjeto(c.filas) ? c.filas : {})) if (/^(partidas|retos\/\d{4}-\d\d-\d\d) [a-z0-9]{6}$/.test(k) && Nube.limpia([{ ...f, j: '' }]).length) comun.filas[k] = f;
+    }
+  } catch { /* no hay o está roto: como si no se hubiera pedido */ }
+  try { for (const [k, l] of Object.entries(JSON.parse(memoria.leer(CLAVE_TODOS)) || {})) todos[k] = Nube.limpia(l); } catch { /* se vuelve a pedir */ }
+  const guardarComun = () => memoria.guardar(CLAVE_COMUN, JSON.stringify(comun));
+
+  function sitioDe(reto) { return reto ? 'retos/' + reto : 'partidas'; }
+  const letras = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  const comoClave = (nombre) => nombre.toLocaleLowerCase('es');
+  const sePuede = (m) => m && m.puntos && m.mayor > 1 && m.jugadas > 0;
+  const estreno = () => !Object.keys(comun.quien).length; // todavía no ha salido nadie de este aparato
+
+  // Lo mejor que quien juega ahora ya tenía guardado aquí. Lo que está sin nombre es suyo si nadie ha salido antes.
+  function loDeAntes(sitio) {
+    if (sitio === 'partidas') return leerTabla().find((m) => sePuede(m) && (m.nombre === ajustes.nombre || (!m.nombre && estreno())));
+    return Object.keys(comun.filas).some((k) => k.startsWith(sitio + ' ')) ? null : marcaDe(sitio.slice(6));
+  }
+  function apuntar(sitio, m) {
+    if (!comun.si || !ajustes.nombre || !sePuede(m)) return;
+    const k = `${sitio} ${comun.quien[comoClave(ajustes.nombre)] ??= letras(6)}`, f = comun.filas[k];
+    if (!f || m.puntos > f.p) comun.filas[k] = { n: ajustes.nombre, p: m.puntos, m: m.mayor, q: m.jugadas, enviada: false };
+    else if (f.n !== ajustes.nombre) comun.filas[k] = { ...f, n: ajustes.nombre, enviada: false }; // mismo jugador, nombre corregido
+    guardarComun();
+  }
+  function mandar(p) {
+    if (!comun.si || !p.limpia) return;
+    apuntar(sitioDe(p.reto), comoMarca(p));
+    enviar();
+  }
+
+  let enviando = false;
+  const noAdmitidas = new Set(); // no se insiste hasta la próxima vez que se abra el juego
+  async function enviar() {
+    if (!comun.si || enviando) return;
+    enviando = true;
+    try {
+      for (let k; (k = Object.keys(comun.filas).find((x) => !comun.filas[x].enviada && !noAdmitidas.has(comun.filas[x])));) {
+        const f = comun.filas[k], [sitio, quien] = k.split(' ');
+        if (!(await Nube.manda(sitio, { ...f, j: comun.yo + quien }))) noAdmitidas.add(f);
+        else if (comun.filas[k] === f) { // si mientras tanto ha mejorado, se manda también lo nuevo
+          comun.filas[k] = { ...f, enviada: true };
+          guardarComun();
+        }
+        if (!comun.si) break;
+      }
+    } catch { /* sin conexión: se manda al acabar otra partida o al volver a abrir el juego */ }
+    enviando = false;
+  }
+
+  async function traer(sitio) {
+    if (estado[sitio] === 'trayendo') return;
+    estado[sitio] = 'trayendo';
+    pintarMarcas();
+    try {
+      todos[sitio] = await Nube.lee(sitio);
+      estado[sitio] = 'bien';
+      const dia = sitioDe(hoy());
+      memoria.guardar(CLAVE_TODOS, JSON.stringify(Object.fromEntries(Object.entries(todos).filter(([k]) => k === 'partidas' || k === dia))));
+    } catch { estado[sitio] = 'mal'; }
+    if ($('d-marcas').open) pintarMarcas();
+  }
+  function notaComun(sitio, hay) {
+    if (estado[sitio] === 'mal') return hay ? 'Sin conexión: puede que falte gente.' : 'Sin conexión. Prueba más tarde.';
+    if (hay) return '';
+    return estado[sitio] === 'bien' ? 'Todavía no hay nadie. ¡Estrénala!' : 'Cargando…';
+  }
+  // Los diez primeros y, si quien juega está más abajo, también su puesto.
+  function comunALaVista(sitio) {
+    const l = [...(todos[sitio] ?? [])], yo = comun.yo + (comun.quien[comoClave(ajustes.nombre)] ?? '');
+    if (comun.si && ajustes.nombre) {
+      const mia = (m, mas) => { if (sePuede(m)) l.push({ n: ajustes.nombre, p: m.puntos, m: m.mayor, q: m.jugadas, j: yo, t: Number.MAX_VALUE, ...mas }); };
+      const f = comun.filas[`${sitio} ${yo.slice(10)}`], dia = sitio === 'partidas' ? null : sitio.slice(6);
+      const p = partida.reto === dia ? partida : guardadaDe(dia ? CLAVE_RETO : CLAVE_PARTIDA);
+      if (f) mia({ puntos: f.p, mayor: f.m, jugadas: f.q });
+      mia(loDeAntes(sitio));
+      if (p && p.limpia && (p.reto || null) === dia) mia(comoMarca(p), { ahora: !p.terminada });
+    }
+    const filas = Nube.resume(l).map((f, i) => ({ puntos: f.p, mayor: f.m, jugadas: f.q, nombre: f.n, puesto: i + 1, ahora: f.ahora, mia: comun.si && f.j === yo }));
+    // Solo se piden las cien mejores: por debajo de ellas no se sabe el puesto exacto.
+    if ((todos[sitio]?.length ?? 0) >= Nube.TOPE && filas.at(-1).mia) filas.at(-1).puesto = '…';
+    return filas.filter((f, i) => i < PUESTOS || f.mia);
+  }
+
+  // Al cerrar la ventana el nombre ya es el definitivo: es entonces cuando se manda.
+  async function alCerrarMarcas() {
+    if (!comun.si || !ajustes.nombre) return;
+    const antes = comoClave(nombreAlAbrir), ahora = comoClave(ajustes.nombre), viejo = nombreAlAbrir;
+    let otraPersona = antes !== ahora && !!comun.quien[antes];
+    if (otraPersona && !comun.quien[ahora]) {
+      $('p-cambio').textContent = `Antes ponía «${viejo}» y ahora pone «${ajustes.nombre}».`;
+      if (await preguntar($('d-cambio'))) {
+        otraPersona = false;
+        comun.quien[ahora] = comun.quien[antes];
+        delete comun.quien[antes];
+        memoria.guardar(CLAVE_TABLA, JSON.stringify(leerTabla().map((m) => (m.nombre === viejo ? { ...m, nombre: ajustes.nombre } : m))));
+        for (const [k, f] of Object.entries(comun.filas)) if (k.endsWith(' ' + comun.quien[ahora])) comun.filas[k] = { ...f, n: ajustes.nombre, enviada: false };
+      }
+    }
+    if (otraPersona && partida.terminada) { // la partida acabada es de quien la jugó, y quien llega empieza la suya
+      const nuevo = ajustes.nombre;
+      ajustes.nombre = viejo;
+      cerrarRecord();
+      ajustes.nombre = nuevo;
+      abrir(Reglas.nuevaPartida(Math.random, partida.reto && hoy()));
+    }
+    const sitios = ['partidas', sitioDe(hoy())].map((s) => [s, loDeAntes(s)]);
+    if (estreno()) memoria.guardar(CLAVE_TABLA, JSON.stringify(leerTabla().map((m) => ({ ...m, nombre: m.nombre || ajustes.nombre }))));
+    for (const [s, m] of sitios) apuntar(s, m);
+    if (partida.terminada && partida.limpia) apuntar(sitioDe(partida.reto), comoMarca(partida));
+    guardarComun();
+    enviar();
+  }
+  function cambiarComun() {
+    comun.si = $('comun').checked;
+    if (comun.si && !comun.yo) comun.yo = letras(10);
+    if (!comun.si) for (const k of Object.keys(comun.filas)) if (!comun.filas[k].enviada) delete comun.filas[k];
+    seFue = !comun.si && Object.keys(comun.filas).length > 0;
+    guardarComun();
+    pintarMarcas();
+    if (comun.si && !ajustes.nombre) $('nombre').focus();
   }
 
   /* ---------- Sonido ---------- */
@@ -1503,11 +1723,12 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   $('nueva').onclick = pedirNueva;
   $('modo').onclick = cambiarModo;
   $('sonido').onclick = cambiarSonido;
-  $('marcadores').onclick = () => abrirMarcas(!!partida.reto);
-  $('ver-libres').onclick = () => pintarMarcas(false);
-  $('ver-retos').onclick = () => pintarMarcas(true);
+  $('marcadores').onclick = abrirMarcas;
+  for (const b of $('pestanas').children) b.onclick = () => verPestana(b.id.slice(4));
+  $('comun').onchange = cambiarComun;
   $('cerrar-marcas').onclick = () => $('d-marcas').close();
-  $('nombre').oninput = () => { ajustes.nombre = limpiarNombre($('nombre').value); guardarAjustes(); pintarMarcas(false); };
+  $('d-marcas').addEventListener('close', alCerrarMarcas);
+  $('nombre').oninput = () => { ajustes.nombre = limpiarNombre($('nombre').value); guardarAjustes(); pintarMarcas(); };
   $('nombre').onkeydown = (e) => { if (e.key === 'Enter') $('nombre').blur(); }; // cierra el teclado del móvil
   document.addEventListener('visibilitychange', mirarElDia);
   addEventListener('focus', mirarElDia);
@@ -1541,6 +1762,9 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   if (alReto || ajustes.enReto) abrir(guardadaDe(CLAVE_RETO) || guardadaDe(CLAVE_PARTIDA) || Reglas.nuevaPartida(Math.random));
   else irALibre();
   if (alReto) irAlReto(); else mirarElDia(true);
+  // Los retos de otros días ya enviados no hacen falta; lo que quedó sin mandar se intenta ahora.
+  for (const k of Object.keys(comun.filas)) if (k.startsWith('retos/') && comun.filas[k].enviada && !k.startsWith(sitioDe(hoy()))) delete comun.filas[k];
+  enviar();
 })();
 </script>
 </body>
