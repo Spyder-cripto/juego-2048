@@ -262,6 +262,11 @@ dialog .fila button{flex:1 1 auto}
   <p id="p-cambio"></p>
   <form method="dialog" class="fila"><button value="si" class="principal">Sí, he corregido el nombre</button><button value="no" class="segundo">No, juega otra persona</button></form>
 </dialog>
+<dialog id="d-vuelta" aria-labelledby="t-vuelta">
+  <h2 id="t-vuelta">¿Continuar o empezar de cero?</h2>
+  <p id="p-vuelta"></p>
+  <form method="dialog" class="fila"><button value="no" class="principal">Continuar donde lo dejé</button><button value="si" class="segundo">Empezar de cero</button></form>
+</dialog>
 <dialog id="d-otro" aria-labelledby="t-otro">
   <h2 id="t-otro">¿Eres tú?</h2>
   <p id="p-otro"></p>
@@ -953,6 +958,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
 
   const CLAVE_PARTIDA = 'juego2048.partida', CLAVE_RECORD = 'juego2048.record', CLAVE_AJUSTES = 'juego2048.ajustes';
   const CLAVE_RETO = 'juego2048.reto', CLAVE_MARCAS = 'juego2048.marcas'; // la partida del reto y la mejor marca de cada día
+  const CLAVE_IDA = 'juego2048.ida'; // cuándo se dejó de ver la página por última vez
   const CLAVE_TABLA = 'juego2048.mejores', PUESTOS = 10, LETRAS = 20; // las mejores partidas libres
   const CLAVE_COMUN = 'juego2048.comun', CLAVE_TODOS = 'juego2048.todos'; // lo que se manda a la tabla común y la última que se vio
   const DIRECCIONES = ['izquierda', 'derecha', 'arriba', 'abajo'];
@@ -1335,8 +1341,30 @@ if (typeof WorkerGlobalScope !== 'undefined') {
       guardarAjustes();
       $('d-reto').showModal();
     }
+    ofrecerCero();
   }
-  const cambiarModo = () => { if (!hayVentana()) partida.reto ? irALibre() : irAlReto(); };
+  const cambiarModo = () => { if (!hayVentana()) partida.reto ? (irALibre(), ofrecerCero()) : irAlReto(); };
+
+  /* Al volver al juego con una partida a medias se elige: continuarla o empezar de cero, como en una recreativa. Se pregunta una
+     vez por visita en cada modo. Salir un momento (mirar un mensaje) no es irse, aunque el móvil haya soltado la página. */
+  const UN_RATO = 30 * 60000;
+  const deAntes = new Set(); // los modos cuya partida guardada es de una visita anterior
+  const otraVisita = () => { deAntes.add(CLAVE_PARTIDA).add(CLAVE_RETO); };
+  const haceUnRato = () => !(Date.now() - Number(memoria.leer(CLAVE_IDA) || 0) < UN_RATO);
+  async function ofrecerCero() {
+    if (!deAntes.delete(partida.reto ? CLAVE_RETO : CLAVE_PARTIDA) || hayVentana()) return;
+    // El reto de otro día ya tiene su pregunta, y al llegar a 2048 ya se ofrecen las dos cosas.
+    if (!aMedias(partida) || Reglas.bloqueada(partida) || (partida.reto && partida.reto !== hoy())) return;
+    pararAuto();
+    const puntos = `${numero.format(partida.puntos)} ${partida.puntos === 1 ? 'punto' : 'puntos'}`;
+    $('p-vuelta').textContent = (partida.reto ? `Dejaste a medias el reto de hoy, con ${puntos}.` : `Dejaste una partida a medias, con ${puntos}.`)
+      + (partida.limpia && partida.puntos ? ' Si empiezas de cero, quedan apuntados en los marcadores.' : '');
+    if (await preguntar($('d-vuelta'))) nueva();
+  }
+  function idaYVuelta() {
+    if (document.hidden) memoria.guardar(CLAVE_IDA, String(Date.now()));
+    else if (haceUnRato()) { otraVisita(); ofrecerCero(); }
+  }
 
   // Al volver a la página otro día, el reto que estaba en pantalla ya no es el de hoy.
   function mirarElDia(alCargar) {
@@ -1829,6 +1857,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   document.addEventListener('visibilitychange', mirarElDia);
   document.addEventListener('visibilitychange', mandarAMedias);
   document.addEventListener('visibilitychange', ponerAlDia);
+  document.addEventListener('visibilitychange', idaYVuelta);
   addEventListener('focus', mirarElDia);
   $('deshacer').onclick = deshacer;
   $('pista').onclick = pedirPista;
@@ -1857,9 +1886,12 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   Sonidos.silenciar(ajustes.mudo);
   pintarAuto();
   pintarSonido();
+  // La página puede cargarse otra vez sin que nadie se haya ido: el móvil la soltó para ahorrar memoria, o se ha vuelto «atrás».
+  const misma = document.wasDiscarded || performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+  if (!misma || haceUnRato()) otraVisita();
   if (alReto || ajustes.enReto) abrir(guardadaDe(CLAVE_RETO) || guardadaDe(CLAVE_PARTIDA) || Reglas.nuevaPartida(Math.random));
   else irALibre();
-  if (alReto) irAlReto(); else mirarElDia(true);
+  if (alReto) irAlReto(); else { mirarElDia(true); ofrecerCero(); }
   // Los retos de otros días ya enviados no hacen falta; lo que quedó sin mandar se intenta ahora.
   for (const k of Object.keys(comun.filas)) if (k.startsWith('retos/') && comun.filas[k].enviada && !k.startsWith(sitioDe(hoy()))) delete comun.filas[k];
   enviar();
