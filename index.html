@@ -41,10 +41,13 @@ h1,h2,h3{font-family:Titulo,system-ui,sans-serif;font-weight:700;line-height:1.1
 .cabeza{grid-area:cabeza;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lema{display:none}
 .logo{display:flex;gap:3px;font-size:0}
-.logo span{--l:clamp(30px,calc(var(--tab) * .11),38px);width:var(--l);height:var(--l);border-radius:7px;display:grid;place-items:center;font:700 calc(var(--l) * .66)/1 Cifras,sans-serif}
+.logo span{--l:clamp(23px,calc((var(--tab) - 200px) / 4),38px);width:var(--l);height:var(--l);border-radius:7px;display:grid;place-items:center;font:700 calc(var(--l) * .66)/1 Cifras,sans-serif}
 /* En el móvil los dos botones parten su rótulo en dos líneas para caber junto al logotipo. */
 .mandos{display:flex;gap:6px}
-.mandos button{width:min-content;padding:4px 8px;font-size:clamp(14px,calc(var(--tab) * .0447),15px)}
+.mandos button{width:min-content;padding:4px 6px;font-size:14px}
+#sonido{width:40px;padding:0;display:grid;place-items:center;background:var(--menta)}
+#sonido svg{width:24px;height:24px}
+#sonido.mudo{background:var(--hueco-color)}
 #nueva{background:var(--coral);color:#fff}
 #modo{background:var(--lila)}
 /* En el reto el tablero cambia de color, para saber siempre dónde se está. */
@@ -57,6 +60,12 @@ h1,h2,h3{font-family:Titulo,system-ui,sans-serif;font-weight:700;line-height:1.1
 .dato dd{font:700 20px/1.25 Cifras,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dato.puntos{background:var(--cielo)}.dato.record{background:var(--limon)}.dato.mayor{background:var(--menta)}.dato.jugadas{background:var(--rosa)}
 .dato dt{color:#33486d}
+/* El récord es también el botón que abre los marcadores. */
+.dato.record dt{display:flex;justify-content:center;align-items:center;gap:3px}
+.dato.record svg{width:1.05em;height:1.05em;flex:none;color:#8a5a00}
+#marcadores{position:absolute;inset:0;width:100%;min-height:0;padding:0;background:none}
+.dato.record.nuevo{background:#ffc61a;outline:3px solid #ffe27a;animation:salta .5s ease-out}
+@keyframes salta{40%{transform:scale(1.08)}}
 /* Los puntos ganados tapan un momento la palabra «Puntos». */
 .suma{position:absolute;inset:4px 4px auto;font:700 18px/18px Cifras,sans-serif;color:#1c6b3a;background:var(--cielo);pointer-events:none;opacity:0}
 
@@ -75,7 +84,7 @@ h1,h2,h3{font-family:Titulo,system-ui,sans-serif;font-weight:700;line-height:1.1
 .flecha{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;background:#ffc61a;border:3px solid var(--tinta);
   z-index:4;pointer-events:none;display:grid;place-items:center;animation:late .8s ease-in-out infinite alternate}
 .flecha svg{width:30px;height:30px}
-.flecha[data-dir="0"]{left:22px;top:50%;--dx:-7px}.flecha[data-dir="1"]{left:calc(100% - 22px);top:50%;--dx:7px}
+.flecha[data-dir="0"]{left:25px;top:50%;--dx:-7px}.flecha[data-dir="1"]{left:calc(100% - 25px);top:50%;--dx:7px}
 .flecha[data-dir="2"]{left:50%;top:22px;--dy:-7px}.flecha[data-dir="3"]{left:50%;top:calc(100% - 22px);--dy:7px}
 .flecha[data-dir="1"] svg{transform:rotate(180deg)}.flecha[data-dir="2"] svg{transform:rotate(90deg)}.flecha[data-dir="3"] svg{transform:rotate(-90deg)}
 @keyframes late{to{transform:translate(var(--dx,0),var(--dy,0))}}
@@ -121,6 +130,26 @@ dialog .fila button{flex:1 1 auto}
 #lista-consejos li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;min-height:34px}
 #lista-consejos b{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;font:700 22px/1 Cifras,sans-serif}
 
+/* ---- Marcadores ---- */
+#d-marcas{padding:18px 16px}
+.pestanas{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--cielo);border-radius:12px;padding:3px}
+.pestanas button{background:none;min-height:40px}
+.pestanas button[aria-pressed=true]{background:#fff}
+.nombre{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px;white-space:nowrap}
+.nombre input{flex:1;min-width:0;min-height:42px;border:2px solid #8fb2da;border-radius:10px;padding:4px 10px;background:#fff;color:inherit;font:400 16px Texto,system-ui,sans-serif}
+.nombre input:focus-visible{outline:3px solid #e8590c;outline-offset:1px}
+#lista-marcas{list-style:none;padding:0;margin-top:12px;display:grid;gap:4px}
+#lista-marcas li{display:grid;grid-template-columns:18px minmax(0,1fr) 40px 66px;gap:7px;align-items:center;min-height:46px;padding:3px 8px;border-radius:10px;background:#f3f9ff}
+#lista-marcas li.ahora{background:var(--limon)}
+#lista-marcas b{font:700 18px/1 Cifras,sans-serif;text-align:center}
+#lista-marcas strong{display:block;font:700 14.5px/1.2 Titulo,sans-serif;overflow-wrap:anywhere}
+#lista-marcas small{display:block;font-size:12.5px;line-height:1.25;color:#33486d}
+#lista-marcas i{height:34px;border-radius:6px;display:grid;place-items:center;font:700 14px/1 Cifras,sans-serif}
+#lista-marcas em{font:700 20px/1 Cifras,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+#lista-marcas.retos li{grid-template-columns:minmax(0,1fr) 40px 66px}
+@media (max-width:430px){#lista-marcas .mas{display:none}}
+#sin-marcas{margin-top:14px}
+
 /* ---- Ordenador y pantallas anchas ---- */
 @media (min-width:820px) and (min-height:600px),(orientation:landscape) and (max-height:599px){
   :root{--tab:min(var(--alto) - 40px, 100vw - 420px, 680px)}
@@ -130,8 +159,9 @@ dialog .fila button{flex:1 1 auto}
   .cabeza{flex-wrap:wrap}
   .lema{display:block;order:3;width:100%;font-size:17px}
   .logo span{--l:46px}
-  .mandos{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .mandos button{width:auto;padding:8px 10px;font-size:16px}
+  .mandos{width:100%;display:grid;grid-template-columns:1fr 1fr 48px;gap:8px}
+  .mandos button{width:auto;padding:8px 6px;font-size:16px}
+  #sonido{width:auto}
   .marcador{grid-template-columns:1fr 1fr;gap:8px}
   .dato{padding:10px 12px}.dato dt{font-size:14px}.dato dd{font-size:32px}
   .suma{inset:8px 8px auto;font-size:22px;line-height:22px}
@@ -149,15 +179,17 @@ dialog .fila button{flex:1 1 auto}
   .suma{inset:3px 3px auto;font-size:16px;line-height:15px}
   .botones button{min-height:44px;font-size:15px}
   .aviso{min-height:22px}
+  .flecha[data-dir="3"]{top:calc(100% - 28px)} /* que al latir no asome por debajo de la pantalla */
 }
 /* Con poca altura, los dos botones van en la misma fila que el logotipo. */
 @media (orientation:landscape) and (max-height:599px),(min-width:820px) and (min-height:600px) and (max-height:659px){
-  .logo span{--l:35px}
+  .logo span{--l:28px}
   .mandos{width:auto;display:flex;gap:6px}
-  .mandos button{width:min-content;padding:4px 8px;font-size:14px}
+  .mandos button{width:min-content;padding:4px 6px;font-size:14px}
+  #sonido{width:40px}
 }
 @media (hover:hover){button:not(:disabled):hover{filter:brightness(.95)}}
-@media (prefers-reduced-motion:reduce){.flecha{animation:none}}
+@media (prefers-reduced-motion:reduce){.flecha,.dato.record.nuevo{animation:none}}
 .solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
@@ -165,12 +197,12 @@ dialog .fila button{flex:1 1 auto}
 <main class="juego" id="juego">
   <header class="cabeza">
     <h1 class="logo" aria-label="2048"><span class="az10" aria-hidden="true">2</span><span class="az8" aria-hidden="true">0</span><span class="az5" aria-hidden="true">4</span><span class="az12" aria-hidden="true">8</span></h1>
-    <div class="mandos"><button id="modo" type="button">Reto diario</button><button id="nueva" type="button">Nueva partida</button></div>
+    <div class="mandos"><button id="modo" type="button">Reto diario</button><button id="nueva" type="button">Nueva partida</button><button id="sonido" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path id="icono-sonido" d=""/></svg></button></div>
     <p class="lema" id="lema"></p>
   </header>
   <dl class="marcador">
     <div class="dato puntos"><dt>Puntos</dt><dd id="puntos">0</dd><span class="suma" id="suma" aria-hidden="true"></span></div>
-    <div class="dato record"><dt id="rotulo-record">Récord</dt><dd id="record">0</dd></div>
+    <div class="dato record"><dt><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12v2h4v3a5 5 0 0 1-4.7 5A6 6 0 0 1 13.5 16v2.5H17V21H7v-2.5h3.5V16A6 6 0 0 1 6.7 13 5 5 0 0 1 2 8V5h4zM4.3 7.2V8a2.7 2.7 0 0 0 1.7 2.5V7.2zM18 10.5A2.7 2.7 0 0 0 19.7 8V7.2H18z"/></svg><span id="rotulo-record">Récord</span></dt><dd id="record">0</dd><button id="marcadores" type="button" aria-label="Ver los marcadores" title="Ver los marcadores"></button></div>
     <div class="dato mayor"><dt>Ficha mayor</dt><dd id="mayor">0</dd></div>
     <div class="dato jugadas"><dt>Jugadas</dt><dd id="jugadas">0</dd></div>
   </dl>
@@ -188,7 +220,7 @@ dialog .fila button{flex:1 1 auto}
   <div class="velocidad" id="velocidad" role="group" aria-label="Velocidad del modo Auto" hidden>
     <button type="button" data-v="0">Lenta</button><button type="button" data-v="1">Normal</button><button type="button" data-v="2">Rápida</button><button type="button" data-v="3">Máxima</button>
   </div>
-  <p class="pie">Se juega con las flechas, con W A S D o arrastrando. Reglas del 2048 de Gabriele Cirulli (2014).</p>
+  <p class="pie">Se juega con las flechas, con W A S D o arrastrando. La M quita el sonido. Reglas del 2048 de Gabriele Cirulli (2014).</p>
 </main>
 
 <dialog id="d-nueva" aria-labelledby="t-nueva">
@@ -206,6 +238,14 @@ dialog .fila button{flex:1 1 auto}
   <h2 id="t-ayuda">Esta partida dejará de contar</h2>
   <p id="p-ayuda"></p>
   <form method="dialog" class="fila"><button value="si" class="peligro" id="si-ayuda"></button><button value="no" class="segundo">Mejor no</button></form>
+</dialog>
+<dialog id="d-marcas" aria-labelledby="t-marcas">
+  <h2 id="t-marcas">Marcadores</h2>
+  <div class="pestanas" role="group" aria-label="Qué marcadores ver"><button type="button" id="ver-libres">Partidas</button><button type="button" id="ver-retos">Retos</button></div>
+  <label class="nombre" id="caja-nombre">Tu nombre <input id="nombre" type="text" maxlength="20" autocomplete="nickname" autocapitalize="words" enterkeyhint="done" spellcheck="false"></label>
+  <ol id="lista-marcas"></ol>
+  <p id="sin-marcas"></p>
+  <div class="fila"><button type="button" id="cerrar-marcas" class="principal">Volver al juego</button></div>
 </dialog>
 <dialog id="d-consejos" aria-labelledby="t-consejos">
   <h2 id="t-consejos">Consejos</h2>
@@ -427,6 +467,182 @@ const Azulejos = (() => {
   const estilos = () => FICHAS.map((f, e) => f && `.az${e}{color:${f.tinta};background:${f.fondo} ${enlace(e)} center/100% 100%}`).filter(Boolean).join('\n');
 
   return { FICHAS, dibujo, estilos };
+})();
+</script>
+<script>
+/* Sonidos hechos al momento con WebAudio, sin archivos. Las fichas suenan a marimba:
+   cuanto mayor es la ficha que se crea, más aguda es la nota. */
+const Sonidos = (() => {
+  'use strict';
+  const VOLUMEN = 0.6;
+  // Nota (MIDI) de cada ficha al crearse, del 4 al 131072. Escala pentatónica: varias a la vez siempre suenan bien.
+  const NOTAS = [0, 0, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96];
+  const hz = (nota) => 440 * 2 ** ((nota - 69) / 12);
+  let ctx = null, salida = null, cortas = null, largas = null, ruido = null, mudo = false, ultimaJugada = -1;
+  let gesto = false, pendiente = null;
+
+  /* Crear el audio puede parar la pantalla más de medio segundo la primera vez que el navegador lo usa. Por eso se
+     prepara nada más cargar, dormido, y no en la primera jugada. */
+  function preparar() {
+    if (mudo || ctx) return;
+    try {
+      const c = new (window.AudioContext || window.webkitAudioContext)();
+      const freno = c.createDynamicsCompressor(); // que varias notas juntas no saturen
+      freno.threshold.value = -10; freno.knee.value = 8; freno.ratio.value = 12;
+      salida = c.createGain();
+      salida.gain.value = VOLUMEN;
+      salida.connect(freno).connect(c.destination);
+      cortas = c.createGain(); cortas.connect(salida);
+      ruido = c.createBuffer(1, Math.ceil(c.sampleRate / 10), c.sampleRate);
+      const d = ruido.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      ctx = c;
+      abrirLargas();
+    } catch { /* sin sonido se juega igual */ }
+  }
+  addEventListener('load', () => setTimeout(preparar, 80)); // con la página ya dibujada
+
+  // Los navegadores solo dejan sonar después de un toque o una tecla.
+  const permitido = () => navigator.userActivation?.hasBeenActive ?? gesto;
+  function despertar(evento) {
+    if (evento) gesto = true;
+    if (mudo || !permitido()) return;
+    preparar();
+    if (!ctx || ctx.state === 'running') return;
+    ctx.resume().then(() => {
+      const p = pendiente;
+      pendiente = null;
+      if (p && !mudo && performance.now() - p.cuando < 400) p.suena(); // si ha tardado mucho, ya no viene a cuento
+    }, () => {});
+  }
+
+  // La fanfarria y el trombón van por su propia salida, para poder cortarlos.
+  function abrirLargas() { largas = ctx.createGain(); largas.gain.value = 0.8; largas.connect(salida); }
+
+  /* ---------- Voces ---------- */
+  function voz(t, f0, f1, dura, vol, tipo = 'sine') {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = tipo;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dura * 0.8);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dura);
+    o.connect(g).connect(cortas);
+    o.start(t); o.stop(t + dura + 0.02);
+  }
+  function golpecito(t, vol, tono = 1700) { // dos azulejos que se tocan
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = ruido;
+    f.type = 'bandpass'; f.frequency.value = tono; f.Q.value = 1.4;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.045);
+    s.connect(f).connect(g).connect(cortas);
+    s.start(t); s.stop(t + 0.05);
+  }
+  function marimba(t, nota, vol, dura = 0.42) {
+    const f = hz(nota);
+    voz(t, f, f, dura, vol);
+    voz(t, f * 4, f * 4, 0.09, vol * 0.22); // el brillo de la lámina
+    golpecito(t, vol * 0.3, 2400);
+  }
+  function ocho(t, nota, dura, vol, tipo = 'square') { // consola de 8 bits
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = tipo; o.frequency.value = hz(nota);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.004);
+    g.gain.setValueAtTime(vol * 0.8, t + dura);
+    g.gain.linearRampToValueAtTime(0, t + dura + 0.05);
+    o.connect(g).connect(largas);
+    o.start(t); o.stop(t + dura + 0.06);
+  }
+  function fanfarria(t) {
+    for (const [x, n] of [[0, 72], [0.11, 76], [0.22, 79], [0.33, 84], [0.55, 81], [0.66, 84], [0.9, 83], [1.01, 86]]) ocho(t + x, n, 0.1, 0.17);
+    [88, 84, 79].forEach((n, i) => ocho(t + 1.25, n, 1.1, i ? 0.09 : 0.14));
+    for (const [x, n, d] of [[0, 48, 0.3], [0.55, 53, 0.3], [0.9, 55, 0.3], [1.25, 48, 1.1]]) ocho(t + x, n, d, 0.34, 'triangle');
+  }
+  function trombonTriste(t0) {
+    for (const [x, nota, dura] of [[0, 58, 0.38], [0.46, 57, 0.38], [0.92, 56, 0.38], [1.38, 55, 1.4]]) {
+      const t = t0 + x, ultima = nota === 55, g = ctx.createGain(), f = ctx.createBiquadFilter();
+      f.type = 'lowpass'; f.Q.value = 5; // el «uah» de la sordina: se abre y se cierra en cada nota
+      f.frequency.setValueAtTime(260, t);
+      f.frequency.linearRampToValueAtTime(1500, t + dura * 0.38);
+      f.frequency.linearRampToValueAtTime(420, t + dura);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.2, t + 0.04);
+      g.gain.setValueAtTime(0.17, t + dura * 0.75);
+      g.gain.linearRampToValueAtTime(0, t + dura + 0.06);
+      g.connect(f).connect(largas);
+      for (const [tipo, desafina] of [['sawtooth', -6], ['square', 6]]) {
+        const o = ctx.createOscillator();
+        o.type = tipo; o.detune.value = desafina;
+        o.frequency.setValueAtTime(hz(nota), t);
+        if (ultima) { // la última cae y tiembla
+          o.frequency.setValueAtTime(hz(nota), t + 0.35);
+          o.frequency.exponentialRampToValueAtTime(hz(nota - 2.2), t + dura);
+          const l = ctx.createOscillator(), lg = ctx.createGain();
+          l.frequency.value = 5.5; lg.gain.value = 28;
+          l.connect(lg).connect(o.detune);
+          l.start(t + 0.3); l.stop(t + dura + 0.1);
+        }
+        o.connect(g);
+        o.start(t); o.stop(t + dura + 0.1);
+      }
+    }
+  }
+
+  /* ---------- Qué suena en cada momento ---------- */
+  const CUANDO = {
+    /* creadas: fichas que nacen de una fusión; espera: segundos que tardan en llegar; minimo: en Auto deprisa
+       solo suenan las fichas grandes, para que no sea un ruido seguido. */
+    jugada(t, { creadas = [], espera = 0, minimo = 0 }) {
+      const suenan = creadas.filter((e) => e >= minimo).sort((a, b) => b - a), mayor = suenan[0] || 0;
+      if (t - ultimaJugada < 0.06 && mayor < 9) return; // con la tecla pulsada, sin atropellarse
+      if (!mayor && minimo) return;
+      ultimaJugada = t;
+      t += espera;
+      if (!mayor) { golpecito(t, 0.3); voz(t, 330, 250, 0.05, 0.1); return; }
+      // Las fichas pequeñas salen a cada momento: suenan más flojas que las grandes.
+      [...new Set(suenan)].slice(0, 3).forEach((e, i) => marimba(t + i * 0.035, NOTAS[e], Math.min(0.36, 0.16 + 0.02 * e) * (i ? 0.7 : 1)));
+      if (mayor >= 7) marimba(t + 0.08, NOTAS[mayor] + 7, 0.2, 0.5); // desde 128, la quinta
+      if (mayor >= 9) marimba(t + 0.16, NOTAS[mayor] + 12, 0.18, 0.7); // desde 512, también la octava
+      if (mayor >= 12) [72, 76, 79, 84].forEach((n, i) => ocho(t + 0.24 + i * 0.07, n + (mayor - 12) * 2, 0.07, 0.12)); // pasado el 2048, premio
+    },
+    marca(t) { [76, 79, 84, 88].forEach((n, i) => ocho(t + 0.1 + i * 0.08, n, i === 3 ? 0.25 : 0.07, 0.13)); }, // se acaba de batir el récord
+    victoria: (t) => fanfarria(t + 0.35),
+    fin: (t) => trombonTriste(t + 0.4),
+    nueva(t) { [[0, 60], [0.09, 67]].forEach(([x, n]) => marimba(t + x, n, 0.22, 0.3)); },
+    deshacer(t) { [69, 64, 60].forEach((n, i) => marimba(t + i * 0.055, n, 0.17, 0.2)); },
+    pista(t) { [84, 88, 91].forEach((n, i) => voz(t + i * 0.08, hz(n), hz(n), 0.22, 0.13, 'triangle')); },
+    encendido(t) { [72, 79].forEach((n, i) => marimba(t + i * 0.09, n, 0.26, 0.35)); },
+  };
+
+  function tocar(que, datos = {}) {
+    if (mudo || (!ctx && !permitido())) return;
+    preparar();
+    if (!ctx) return;
+    const suena = () => { try { CUANDO[que](ctx.currentTime + 0.005, datos); } catch { /* sin sonido se juega igual */ } };
+    if (ctx.state === 'running') { suena(); return; }
+    pendiente = { suena, cuando: performance.now() };
+    despertar();
+  }
+
+  // Corta la fanfarria o el trombón, por ejemplo al empezar otra partida.
+  function cortar() {
+    if (!ctx) return;
+    const viejas = largas;
+    viejas.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+    setTimeout(() => viejas.disconnect(), 200);
+    abrirLargas();
+  }
+  function silenciar(si) {
+    mudo = si;
+    if (ctx) salida.gain.setTargetAtTime(si ? 0 : VOLUMEN, ctx.currentTime, 0.01);
+    if (si) cortar();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ctx) { cortar(); ctx.suspend().catch(() => {}); } });
+
+  return { tocar, despertar, cortar, silenciar, NOTAS };
 })();
 </script>
 <!-- La IA va en un Web Worker que se crea con este texto. -->
@@ -661,6 +877,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
 
   const CLAVE_PARTIDA = 'juego2048.partida', CLAVE_RECORD = 'juego2048.record', CLAVE_AJUSTES = 'juego2048.ajustes';
   const CLAVE_RETO = 'juego2048.reto', CLAVE_MARCAS = 'juego2048.marcas'; // la partida del reto y la mejor marca de cada día
+  const CLAVE_TABLA = 'juego2048.mejores', PUESTOS = 10, LETRAS = 20; // las mejores partidas libres
   const DIRECCIONES = ['izquierda', 'derecha', 'arriba', 'abajo'];
   const CONSEJOS = [
     'Elige una esquina y deja allí la ficha mayor.',
@@ -670,8 +887,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     'No dejes fichas pequeñas aisladas entre grandes.',
     'Prioriza tener casillas libres frente a sumar puntos.',
   ];
-  const VELOCIDADES = [ // espera entre jugadas y duración del deslizamiento, en ms
-    { espera: 900, desliza: 160 }, { espera: 380, desliza: 110 }, { espera: 130, desliza: 80 }, { espera: 0, desliza: 45 },
+  const VELOCIDADES = [ // espera entre jugadas y duración del deslizamiento, en ms; suena: ficha más pequeña que se oye
+    { espera: 900, desliza: 160, suena: 0 }, { espera: 380, desliza: 110, suena: 0 }, { espera: 130, desliza: 80, suena: 4 }, { espera: 0, desliza: 45, suena: 7 },
   ];
   const MS_IA = 100;
   const numero = new Intl.NumberFormat('es-ES');
@@ -684,7 +901,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     guardar(clave, texto) { copia[clave] = texto; try { localStorage.setItem(clave, texto); } catch { /* sin sitio o sin permiso: se juega igual */ } },
   };
   // enReto: si lo último que se jugó fue el reto; retoVisto: ya se ha explicado; sigueViejo: día en que se eligió acabar un reto anterior
-  let ajustes = { velocidad: 1, consejos: 0, enReto: false, retoVisto: false, sigueViejo: '' };
+  let ajustes = { velocidad: 1, consejos: 0, enReto: false, retoVisto: false, sigueViejo: '', mudo: false, nombre: '' };
+  const limpiarNombre = (t) => (typeof t === 'string' ? t : '').replace(/\s+/g, ' ').trim().slice(0, LETRAS);
   try {
     const a = JSON.parse(memoria.leer(CLAVE_AJUSTES)) || {};
     if (VELOCIDADES[a.velocidad]) ajustes.velocidad = a.velocidad;
@@ -692,6 +910,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     ajustes.enReto = a.enReto === true;
     ajustes.retoVisto = a.retoVisto === true;
     if (Reglas.esFecha(a.sigueViejo)) ajustes.sigueViejo = a.sigueViejo;
+    ajustes.mudo = a.mudo === true;
+    ajustes.nombre = limpiarNombre(a.nombre);
   } catch { /* ajustes rotos: se queda con los de fábrica */ }
   const guardarAjustes = () => memoria.guardar(CLAVE_AJUSTES, JSON.stringify(ajustes));
   const guardar = () => memoria.guardar(partida.reto ? CLAVE_RETO : CLAVE_PARTIDA, Reglas.aTexto(partida));
@@ -712,6 +932,19 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   }
   const comoMarca = (p) => ({ puntos: p.puntos, mayor: Reglas.mayor(p.t), jugadas: p.jugadas });
 
+  /* Mejores partidas libres, de mayor a menor: { puntos, mayor, jugadas, nombre, fecha }. */
+  const ordenar = (lista) => lista.sort((a, b) => b.puntos - a.puntos).slice(0, PUESTOS);
+  const cuenta = (n, tope = Infinity) => (Number.isSafeInteger(n) && n > 0 && n <= tope ? n : 0);
+  function leerTabla() {
+    let l = null;
+    try { l = JSON.parse(memoria.leer(CLAVE_TABLA)); } catch { /* rota: se empieza otra */ }
+    l = (Array.isArray(l) ? l : []).filter((m) => m && cuenta(m.puntos)).map((m) => (
+      { puntos: m.puntos, mayor: cuenta(m.mayor, Reglas.EXP_MAXIMO), jugadas: cuenta(m.jugadas), nombre: limpiarNombre(m.nombre), fecha: Reglas.esFecha(m.fecha) ? m.fecha : '' }));
+    const r = cuenta(Number(memoria.leer(CLAVE_RECORD)));
+    if (r && !l.some((m) => m.puntos >= r)) l.push({ puntos: r, mayor: 0, jugadas: 0, nombre: '', fecha: '' }); // récord de antes de que hubiera tabla
+    return ordenar(l);
+  }
+
   /* El récord guardado es el de las partidas ya cerradas. Mientras la partida de ahora esté limpia se enseña
      el mayor de los dos; si se usa ayuda, vuelve solo al que había. En el reto, lo mismo con la marca del día. */
   let recordCerrado = 0;
@@ -720,12 +953,17 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     const n = Number(memoria.leer(CLAVE_RECORD));
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   }
+  const batida = () => partida.limpia && recordCerrado > 0 && partida.puntos > recordCerrado; // esta partida ha superado una marca anterior
   const recordALaVista = () => Math.max(recordCerrado, partida.limpia ? partida.puntos : 0);
   function cerrarRecord() {
     recordCerrado = Math.max(recordCerrado, leerRecord());
     const mejora = partida.limpia && partida.puntos > recordCerrado;
     if (mejora) recordCerrado = partida.puntos;
-    if (!partida.reto) { if (recordCerrado) memoria.guardar(CLAVE_RECORD, String(recordCerrado)); return; }
+    if (!partida.reto) {
+      if (partida.limpia && partida.puntos) memoria.guardar(CLAVE_TABLA, JSON.stringify(ordenar([...leerTabla(), { ...comoMarca(partida), nombre: ajustes.nombre, fecha: hoy() }])));
+      if (recordCerrado) memoria.guardar(CLAVE_RECORD, String(recordCerrado));
+      return;
+    }
     if (!mejora) return;
     const marcas = { ...leerMarcas(), [partida.reto]: comoMarca(partida) };
     memoria.guardar(CLAVE_MARCAS, JSON.stringify(Object.fromEntries(Object.entries(marcas).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 30))));
@@ -813,7 +1051,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   function pintarDatos() {
     $('puntos').textContent = numero.format(partida.puntos);
     $('record').textContent = numero.format(recordALaVista());
-    $('rotulo-record').textContent = !partida.reto ? 'Récord' : partida.reto === hoy() ? 'Mejor de hoy' : 'Mejor marca';
+    $('rotulo-record').textContent = batida() ? '¡Récord!' : !partida.reto ? 'Récord' : partida.reto === hoy() ? 'Mejor hoy' : 'Tu mejor';
+    $('record').parentElement.classList.toggle('nuevo', batida());
     $('mayor').textContent = numero.format(Reglas.valor(Reglas.mayor(partida.t)));
     $('jugadas').textContent = numero.format(partida.jugadas);
     $('deshacer').disabled = !partida.previa;
@@ -880,13 +1119,15 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     ]);
     fiesta();
   }
+  // Una partida libre estrena récord aunque sea la primera; en el reto, el primer intento del día no se celebra.
+  const marcaNueva = () => (partida.reto ? batida() : partida.limpia && partida.puntos > recordCerrado);
   function mostrarDerrota() {
     const mayor = numero.format(Reglas.valor(Reglas.mayor(partida.t)));
-    const esRecord = partida.limpia && partida.puntos > recordCerrado, primero = partida.reto && !recordCerrado;
-    const tuMejor = partida.reto && !esRecord && recordCerrado ? `\nTu mejor intento: ${numero.format(recordCerrado)}` : '';
-    panelFin(!esRecord || primero ? 'No quedan jugadas' : partida.reto ? '¡Tu mejor intento!' : '¡Récord nuevo!', `${numero.format(partida.puntos)} puntos · ficha mayor ${mayor}${tuMejor}`, [
+    const marca = marcaNueva(), puesto = partida.reto ? 0 : mejoresALaVista().findIndex((m) => m.ahora) + 1;
+    const tuMejor = marca ? '' : partida.reto && recordCerrado ? `\nTu mejor intento: ${numero.format(recordCerrado)}` : puesto ? `\nTu ${puesto}.ª mejor partida` : '';
+    panelFin(!marca ? 'No quedan jugadas' : partida.reto ? '¡Tu mejor intento!' : '¡Récord nuevo!', `${numero.format(partida.puntos)} puntos · ficha mayor ${mayor}${tuMejor}`, [
       [rotuloOtra(), 'principal', nueva],
-      ...(partida.reto ? [['Compartir', 'segundo', compartir]] : partida.previa ? [['Deshacer', 'segundo', deshacer]] : []),
+      partida.reto ? ['Compartir', 'segundo', compartir] : ['Marcadores', 'segundo', () => abrirMarcas(false)],
     ]);
   }
   const rotuloOtra = () => (!partida.reto ? 'Otra partida' : partida.reto === hoy() ? 'Repetir el reto' : 'Reto de hoy');
@@ -910,12 +1151,16 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   const hayVentana = () => !!document.querySelector('dialog[open]');
 
   function jugar(dir, desliza = 100) {
-    const r = Reglas.jugar(partida, dir, Math.random);
+    const yaBatida = batida(), r = Reglas.jugar(partida, dir, Math.random);
     if (!r) return null;
     quitarPista();
     if (r.victoria && auto) partida.siguiendo = true; // en Auto no se para: lo celebra y sigue
     pintarJugada(r, desliza);
     guardar();
+    Sonidos.tocar('jugada', { creadas: r.fusiones.map((f) => f.exp), espera: pocoMovimiento.matches ? 0 : desliza * 0.0007, minimo: auto ? VELOCIDADES[ajustes.velocidad].suena : 0 });
+    if (r.derrota) Sonidos.tocar(marcaNueva() ? 'victoria' : 'fin');
+    else if (r.victoria) Sonidos.tocar('victoria');
+    else if (batida() && !yaBatida) { Sonidos.tocar('marca'); avisar(partida.reto ? '¡Has superado tu mejor intento!' : '¡Has batido tu récord!', 3000); }
     if (r.derrota) { pararAuto(); avisar(); mostrarDerrota(); }
     else if (r.victoria && auto) { avisar('¡2048! Auto sigue jugando', 3500); fiesta(); }
     else if (r.victoria) { avisar(); mostrarVictoria(); }
@@ -932,6 +1177,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   // Pone en pantalla una partida, nueva o guardada, libre o del reto.
   function abrir(p) {
     pararAuto();
+    Sonidos.cortar();
+    if (!p.jugadas) Sonidos.tocar('nueva');
     partida = p;
     recordCerrado = leerRecord();
     ajustes.enReto = !!p.reto;
@@ -1025,6 +1272,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     if (!partida.previa || hayVentana()) return;
     pararAuto();
     if (!(await permisoAyuda('deshaces', 'Deshacer')) || !Reglas.deshacer(partida)) return;
+    Sonidos.cortar();
+    Sonidos.tocar('deshacer');
     quitarFin(); quitarPista();
     pintarEntero(false);
     guardar();
@@ -1086,6 +1335,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     flecha.dataset.dir = r.dir;
     flecha.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#17305c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.5M11 5l-7 7 7 7"/></svg>';
     tablero.append(flecha);
+    Sonidos.tocar('pista');
     avisar(`Mejor jugada: ${DIRECCIONES[r.dir]}`);
   }
 
@@ -1153,10 +1403,77 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     $('d-consejos').showModal();
   }
 
+  /* ---------- Marcadores ---------- */
+  // La partida de ahora sale ya en su puesto, señalada, aunque todavía no esté cerrada.
+  function mejoresALaVista() {
+    const p = partida.reto ? guardadaDe(CLAVE_PARTIDA) : partida, l = leerTabla();
+    if (p && p.limpia && p.puntos) l.push({ ...comoMarca(p), nombre: ajustes.nombre, fecha: hoy(), ahora: true });
+    return ordenar(l);
+  }
+  function retosALaVista() {
+    const p = partida.reto ? partida : guardadaDe(CLAVE_RETO), marcas = leerMarcas();
+    if (p && p.limpia && p.puntos > (marcaDe(p.reto)?.puntos ?? 0)) marcas[p.reto] = comoMarca(p);
+    return Object.keys(marcas).filter(Reglas.esFecha).sort().reverse().slice(0, PUESTOS)
+      .map((fecha) => ({ ...marcas[fecha], fecha, ahora: fecha === hoy() })).filter((m) => cuenta(m.puntos) && cuenta(m.mayor, Reglas.EXP_MAXIMO));
+  }
+  const enCifras = (f) => f.split('-').reverse().join('/');
+  function pintarMarcas(retos) {
+    const lista = $('lista-marcas'), marcas = retos ? retosALaVista() : mejoresALaVista();
+    const poner = (li, etiqueta, texto, clase = '') => { const e = document.createElement(etiqueta); e.textContent = texto; e.className = clase; li.append(e); return e; };
+    lista.textContent = '';
+    lista.className = retos ? 'retos' : '';
+    marcas.forEach((m, i) => {
+      const li = document.createElement('li');
+      li.className = m.ahora ? 'ahora' : '';
+      if (!retos) poner(li, 'b', i + 1);
+      const quien = poner(li, 'span', '');
+      poner(quien, 'strong', retos ? enLetra(m.fecha) : m.nombre || 'Sin nombre');
+      const cuando = retos ? '' : m.ahora ? 'esta partida' : m.fecha && enCifras(m.fecha), jugadas = m.jugadas ? numero.format(m.jugadas) + ' jugadas' : '';
+      const pie = poner(quien, 'small', cuando || jugadas);
+      if (cuando && jugadas) poner(pie, 'span', ' · ' + jugadas, 'mas'); // en el móvil no cabe
+      poner(li, 'i', m.mayor ? Reglas.valor(m.mayor) : '', m.mayor ? 'az' + m.mayor : '');
+      poner(li, 'em', numero.format(m.puntos));
+      lista.append(li);
+    });
+    $('sin-marcas').textContent = marcas.length ? '' : retos ? 'Aquí saldrá tu mejor intento de cada día.' : 'Aquí saldrán tus diez mejores partidas.';
+    $('sin-marcas').hidden = marcas.length > 0;
+    $('caja-nombre').hidden = retos;
+    $('ver-libres').setAttribute('aria-pressed', !retos);
+    $('ver-retos').setAttribute('aria-pressed', retos);
+  }
+  function abrirMarcas(retos) {
+    if (hayVentana()) return;
+    pararAuto();
+    $('nombre').value = ajustes.nombre;
+    pintarMarcas(retos);
+    $('d-marcas').showModal();
+    $('d-marcas').scrollTop = 0;
+  }
+
+  /* ---------- Sonido ---------- */
+  function pintarSonido() {
+    $('icono-sonido').setAttribute('d', ajustes.mudo ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.3a8 8 0 0 1 0 11.4');
+    $('sonido').classList.toggle('mudo', ajustes.mudo);
+    const rotulo = ajustes.mudo ? 'Activar el sonido' : 'Silenciar';
+    $('sonido').setAttribute('aria-label', rotulo);
+    $('sonido').title = rotulo + ' (M)';
+  }
+  function cambiarSonido() {
+    ajustes.mudo = !ajustes.mudo;
+    guardarAjustes();
+    Sonidos.silenciar(ajustes.mudo);
+    if (!ajustes.mudo) Sonidos.tocar('encendido');
+    pintarSonido();
+    avisar(ajustes.mudo ? 'Sonido apagado' : 'Sonido encendido', 1500);
+  }
+  // El primer toque o la primera tecla es lo que da permiso al navegador para sonar.
+  for (const gesto of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(gesto, Sonidos.despertar, { capture: true, passive: true });
+
   /* ---------- Controles ---------- */
   const TECLAS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3, KeyA: 0, KeyD: 1, KeyW: 2, KeyS: 3 };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || hayVentana()) return;
+    if (e.code === 'KeyM') { if (!e.repeat) cambiarSonido(); return; }
     const dir = TECLAS[e.code] ?? TECLAS[e.key];
     if (dir === undefined) return;
     e.preventDefault(); // que las flechas no muevan la página
@@ -1185,6 +1502,13 @@ if (typeof WorkerGlobalScope !== 'undefined') {
 
   $('nueva').onclick = pedirNueva;
   $('modo').onclick = cambiarModo;
+  $('sonido').onclick = cambiarSonido;
+  $('marcadores').onclick = () => abrirMarcas(!!partida.reto);
+  $('ver-libres').onclick = () => pintarMarcas(false);
+  $('ver-retos').onclick = () => pintarMarcas(true);
+  $('cerrar-marcas').onclick = () => $('d-marcas').close();
+  $('nombre').oninput = () => { ajustes.nombre = limpiarNombre($('nombre').value); guardarAjustes(); pintarMarcas(false); };
+  $('nombre').onkeydown = (e) => { if (e.key === 'Enter') $('nombre').blur(); }; // cierra el teclado del móvil
   document.addEventListener('visibilitychange', mirarElDia);
   addEventListener('focus', mirarElDia);
   $('deshacer').onclick = deshacer;
@@ -1211,7 +1535,9 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   addEventListener('hashchange', () => { if (vieneAlReto()) irAlReto(); });
 
   const alReto = vieneAlReto();
+  Sonidos.silenciar(ajustes.mudo);
   pintarAuto();
+  pintarSonido();
   if (alReto || ajustes.enReto) abrir(guardadaDe(CLAVE_RETO) || guardadaDe(CLAVE_PARTIDA) || Reglas.nuevaPartida(Math.random));
   else irALibre();
   if (alReto) irAlReto(); else mirarElDia(true);
